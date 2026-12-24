@@ -1,729 +1,351 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <base target="_top">
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Kaeloris Attendance</title>
-  <style>
-    :root { --ink:#182b34; --muted:#73828a; --line:#e5eae8; --teal:#087e78; --teal-d:#086a65; --pale:#e9f6f2; --bg:#f6f7f3; --danger:#b4433d; }
-    * { box-sizing:border-box; }
-    body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
-    button { font-family:inherit; cursor:pointer; }
-    button:disabled { cursor:not-allowed; opacity:.55; }
-    :focus-visible { outline:3px solid #7ccdc4; outline-offset:3px; }
-    [hidden] { display:none !important; }
-    .app { max-width:900px; margin:auto; padding:24px 20px 50px; }
-    .top { display:flex; align-items:center; justify-content:space-between; gap:16px; padding-bottom:18px; border-bottom:1px solid var(--line); }
-    .brand-name { font-weight:800; font-size:19px; letter-spacing:-.03em; }
-    .brand-name span { color:var(--teal); }
-    .brand-sub { color:var(--muted); font-size:12px; margin-top:2px; }
-    .pill { color:#61736f; font-size:13px; background:#eaf1eb; border:1px solid #dce7df; border-radius:50px; padding:8px 14px; text-align:right; }
-    .pill b { color:var(--teal-d); }
-    .nav { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0; }
-    .btn { border:1px solid #dce5e1; background:#fff; color:var(--ink); border-radius:10px; min-height:42px; padding:0 16px; font-weight:700; font-size:13px; display:inline-flex; align-items:center; justify-content:center; gap:8px; }
-    .btn:hover:not(:disabled) { background:#f1f7f4; }
-    .btn-primary { background:var(--teal); color:#fff; border-color:var(--teal); }
-    .btn-primary:hover:not(:disabled) { background:var(--teal-d); }
-    .nav .btn[aria-current="page"] { background:var(--teal); border-color:var(--teal); color:#fff; }
-    h1 { font-size:clamp(24px,3vw,32px); letter-spacing:-.04em; margin:0 0 6px; }
-    h2 { font-size:16px; margin:0 0 4px; }
-    .copy { color:var(--muted); font-size:13px; line-height:1.6; margin:0 0 18px; }
-    .panel { background:#fff; border:1px solid var(--line); border-radius:20px; padding:20px; margin-bottom:16px; box-shadow:0 6px 24px #19352b06; }
-    .scan-zone { position:relative; min-height:240px; border:1.5px dashed #a7cdc5; border-radius:16px; background:#f5fbf8; display:flex; align-items:center; justify-content:center; flex-direction:column; text-align:center; padding:16px; overflow:hidden; }
-    .scan-zone strong { font-size:14px; } .scan-zone span { color:var(--muted); font-size:12px; margin-top:6px; }
-    #camera-video { width:100%; max-height:390px; aspect-ratio:4/3; object-fit:cover; border-radius:10px; display:none; background:#0d1b20; }
-    .actions { display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:14px; }
-    .banner { margin-top:14px; border-radius:14px; padding:12px 16px; border:1px solid; }
-    .banner strong { display:block; font-size:15px; }
-    .banner span { display:block; font-size:13px; margin-top:3px; }
-    .banner.warn { background:#fff6dc; border-color:#ecd48a; color:#7a5300; }
-    .banner.err { background:#fbe9e7; border-color:#e8b4ae; color:var(--danger); }
-    .banner.info { background:#eef4f3; border-color:#d3e2de; color:#35524d; }
-    .row { border:1px solid var(--line); border-radius:12px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center; gap:12px; }
-    .row + .row { margin-top:8px; }
-    .row strong { display:block; font-size:14px; overflow-wrap:anywhere; }
-    .row small { color:var(--muted); font-size:12px; }
-    .list-head { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:12px; }
-    .muted { color:var(--muted); font-size:13px; margin:0; }
-    input[type=search], select { min-height:42px; padding:8px 12px; border:1px solid #cbd9d4; border-radius:10px; background:#fff; color:var(--ink); font:inherit; font-size:14px; }
-    input[type=search] { width:100%; }
-    .toolbar { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px; }
-    .toolbar input { flex:1; min-width:180px; }
-    .qr-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:14px; }
-    .qr-card { border:1px solid var(--line); border-radius:14px; padding:14px; text-align:center; background:#fff; }
-    .qr-holder { display:inline-block; padding:10px; background:#fff; line-height:0; }
-    .qr-card strong { display:block; font-size:13px; margin-top:8px; overflow-wrap:anywhere; }
-    .qr-card small { color:var(--muted); font-size:11px; display:block; margin:2px 0 10px; }
-    .qr-card .btn { min-height:34px; font-size:12px; width:100%; }
-    .footer { margin-top:22px; color:#98a4a0; font-size:11px; text-align:center; }
-    .modal-backdrop { position:fixed; inset:0; z-index:30; background:#152a32b0; display:none; align-items:center; justify-content:center; padding:18px; }
-    .modal-backdrop.open { display:flex; }
-    .modal { width:min(100%,360px); background:#fff; border-radius:22px; padding:28px 22px 22px; text-align:center; box-shadow:0 24px 70px #142b3850; animation:pop .12s ease-out; }
-    @keyframes pop { from { transform:scale(.94); opacity:0; } to { transform:scale(1); opacity:1; } }
-    .modal-icon { width:68px; height:68px; margin:0 auto 14px; border-radius:50%; display:grid; place-items:center; font-size:34px; font-weight:800; color:#fff; }
-    .modal.ok .modal-icon { background:#1f9d62; } .modal.warn .modal-icon { background:#d99a0b; } .modal.err .modal-icon { background:var(--danger); } .modal.info .modal-icon { background:#5b7f7a; }
-    .modal h2 { font-size:21px; letter-spacing:-.03em; margin:0 0 4px; overflow-wrap:anywhere; }
-    .modal .m-status { font-weight:700; font-size:14px; margin:0 0 4px; }
-    .modal.ok .m-status { color:#1f7a4d; } .modal.warn .m-status { color:#9a6a00; } .modal.err .m-status { color:var(--danger); } .modal.info .m-status { color:#35524d; }
-    .modal .m-detail { color:var(--muted); font-size:13px; margin:0 0 18px; min-height:18px; }
-    .modal .btn { width:100%; }
-    .form label { display:block; font-size:12px; font-weight:700; margin:14px 0 6px; }
-    .form input[type=text], .form input[type=email] { width:100%; min-height:42px; padding:8px 12px; border:1px solid #cbd9d4; border-radius:10px; background:#fff; color:var(--ink); font:inherit; font-size:14px; }
-    .form label.check { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; margin-top:16px; }
-    .form .btn { width:100%; margin-top:16px; }
-    @media(max-width:600px){ .app{padding:14px 12px 30px} .pill{display:none} .panel{padding:14px} }
-    @media print {
-      body { background:#fff; }
-      .no-print { display:none !important; }
-      .app { padding:0; max-width:none; }
-      .panel { border:0; box-shadow:none; padding:0; }
-      .qr-grid { grid-template-columns:repeat(3,1fr); }
-      .qr-card { break-inside:avoid; }
-      .qr-card .btn { display:none; }
-    }
-  </style>
+<base target="_top">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Archangel Attendance · A.A. 2026</title>
+<style>
+:root{--ink:#12324f;--mut:#5f7b95;--line:#d3e6f7;--bg:#eef7ff;--card:#fff;--brand:#2a85d8;--brand2:#1f6fbb;--tint:#d9edff;--in:#16a36a;--out:#0e7490;--abs:#c2410c;--warn:#d99a0b;--err:#c0392b;--r:14px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid #7cc0f5;outline-offset:2px}
+.shell{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+.side{background:linear-gradient(180deg,#d6ecff,#b4dbfa);color:#12324f;border-right:1px solid #a9d1f3;padding:22px 14px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+.logo{font-weight:800;font-size:18px;color:#12324f;letter-spacing:-.02em;padding:0 10px}.logo i{color:#2a85d8;font-style:normal}
+.sub{font-size:11px;color:#4d7396;padding:0 10px 18px}
+.nav{display:flex;align-items:center;gap:10px;border:0;background:none;color:inherit;text-align:left;padding:11px 12px;border-radius:10px;font-weight:600}
+.nav:hover{background:#ffffff80}.nav[aria-current=page]{background:#fff;color:#1f6fbb;box-shadow:0 1px 4px #2a85d833}
+.nav svg{width:18px;height:18px;flex:none}
+.date{margin-top:auto;font-size:12px;color:#4d7396;padding:12px;border-top:1px solid #9cc9ee}.date b{display:block;color:#12324f;font-size:13px}
+.main{padding:28px 32px 60px;max-width:1100px;width:100%}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+h1{font-size:26px;letter-spacing:-.03em;margin:0}.lead{color:var(--mut);margin:2px 0 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:0 1px 2px #0b1a3f0a}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;min-height:40px;padding:0 14px;font-weight:700;display:inline-flex;align-items:center;gap:8px;justify-content:center}
+.btn:hover:not(:disabled){background:#e6f3ff}.btn.p{background:var(--brand);border-color:var(--brand);color:#fff}.btn.p:hover:not(:disabled){background:var(--brand2)}
+.btn.sm{min-height:32px;padding:0 11px;font-size:12px}
+.seg{display:inline-flex;background:#d9ecfb;border-radius:12px;padding:4px}
+.seg button{border:0;background:none;padding:9px 22px;border-radius:9px;font-weight:700;color:var(--mut)}
+.seg button[aria-pressed=true]{background:#fff;color:var(--in);box-shadow:0 1px 3px #0003}
+.seg.out button[aria-pressed=true]{color:var(--out)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.stat{padding:14px 16px}.stat small{color:var(--mut);font-weight:600;font-size:12px}.stat b{display:block;font-size:28px;letter-spacing:-.03em;line-height:1.1;margin-top:2px}
+.stat.in b{color:var(--in)}.stat.out b{color:var(--out)}.stat.abs b{color:var(--abs)}
+.bar{height:8px;border-radius:8px;background:#d9ecfb;overflow:hidden;display:flex;margin-bottom:18px}.bar i{display:block;height:100%;transition:width .3s}
+.grid2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
+.cam{position:relative;aspect-ratio:4/3;border-radius:12px;background:#17406b;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;color:#a8b8dc;padding:16px}
+.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+.cam.on video{display:block}.cam.on .ph{display:none}
+.frame{position:absolute;inset:18% 22%;border:3px solid #ffffffcc;border-radius:18px;box-shadow:0 0 0 999px #0006;display:none;pointer-events:none}.cam.on .frame{display:block}
+.flash{position:absolute;left:12px;right:12px;bottom:12px;border-radius:12px;padding:12px 14px;color:#fff;text-align:left;transform:translateY(130%);transition:transform .18s}
+.flash.show{transform:none}.flash b{display:block;font-size:17px}.flash span{font-size:12px;opacity:.95}
+.flash.ok{background:var(--in)}.flash.out{background:var(--out)}.flash.warn{background:var(--warn)}.flash.err{background:var(--err)}.flash.info{background:#4a6a8a}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.banner{margin-top:12px;padding:10px 14px;border-radius:10px;background:#fbe9e7;color:var(--err);border:1px solid #e8b4ae;font-size:13px}
+h2{font-size:15px;margin:0 0 10px}
+.log{display:flex;flex-direction:column;gap:8px;max-height:430px;overflow:auto}
+.item{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.item .n{flex:1;min-width:0}.item strong{display:block;overflow-wrap:anywhere}.item small{color:var(--mut)}
+.av{width:34px;height:34px;border-radius:50%;background:var(--tint);color:var(--brand);display:grid;place-items:center;font-weight:800;font-size:13px;flex:none}
+.badge{font-size:11px;font-weight:800;border-radius:20px;padding:3px 10px;white-space:nowrap}
+.badge.in{background:#dcf5ea;color:#0e7a4f}.badge.out{background:#d3f0f7;color:#0b6178}.badge.abs{background:#fdebdc;color:#a3360a}
+.empty{color:var(--mut);text-align:center;padding:22px 0}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+input[type=search],select,.f input{min-height:40px;border:1px solid #bcd6ee;border-radius:10px;padding:8px 12px;font:inherit;background:#fff;color:var(--ink)}
+.tools input{flex:1;min-width:170px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 14px;font-weight:700;font-size:12px;color:var(--mut)}
+.chip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.qc{border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.qh{display:inline-block;padding:8px;background:#fff;line-height:0}
+.qc strong{display:block;font-size:13px;margin-top:6px;overflow-wrap:anywhere}.qc small{display:block;color:var(--mut);font-size:11px;margin:2px 0 8px}.qc .btn{width:100%}
+dialog{border:0;border-radius:18px;padding:0;width:min(440px,94vw);box-shadow:0 24px 70px #0b1a3f55}dialog::backdrop{background:#0b1a3f99}
+.f{padding:22px}.f label{display:block;font-weight:700;font-size:12px;margin:12px 0 5px}.f input[type=text],.f input[type=email]{width:100%}
+.f .chk{display:flex;gap:8px;align-items:center;font-weight:600;font-size:13px}.f .row{display:flex;gap:10px;margin-top:18px}.f .row .btn{flex:1}
+.msg{min-height:18px;font-size:13px;margin-top:10px}
+.mnav{display:none}
+@media(max-width:820px){
+ .shell{display:block}.side{display:none}
+ .main{padding:16px 14px 90px}
+ .mnav{display:flex;position:fixed;left:0;right:0;bottom:0;background:linear-gradient(180deg,#d6ecff,#b4dbfa);color:#12324f;border-top:1px solid #a9d1f3;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:20}
+ .mnav .nav{flex:1;flex-direction:column;gap:2px;font-size:11px;justify-content:center;padding:8px 4px}
+ .grid2{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}h1{font-size:22px}
+}
+@media print{.side,.mnav,.no-print{display:none!important}.shell{display:block}.main{padding:0}.card{border:0;box-shadow:none;padding:0}.qgrid{grid-template-columns:repeat(3,1fr)}.qc{break-inside:avoid}.qc .btn{display:none}}
+</style>
 </head>
 <body>
-<div class="app">
-  <header class="top no-print">
-    <div>
-      <div class="brand-name">kaeloris<span>.</span>attendance</div>
-      <div class="brand-sub">Cheer Committee · Facilitator workspace</div>
-    </div>
-    <div class="pill"><div id="today-long"></div><b id="today-short"></b></div>
-  </header>
+<div class="shell">
+<aside class="side no-print">
+  <div class="logo">Archangel<i>.</i>attendance</div><div class="sub">A.A. 2026 · Cheer Committee</div>
+  <button class="nav" data-tab="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M4 12h16"/></svg>Scan</button>
+  <button class="nav" data-tab="att"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Attendance</button>
+  <button class="nav" data-tab="mem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M17 4.5a3.5 3.5 0 010 7M21.5 20a6.5 6.5 0 00-4-6"/></svg>Members &amp; QR</button>
+  <div class="date"><b id="d-long"></b><span id="d-short"></span></div>
+</aside>
 
-  <nav class="nav no-print" aria-label="Pages">
-    <button class="btn" id="tab-scan" type="button" aria-current="page">Scan</button>
-    <button class="btn" id="tab-manual" type="button">Manual check-in</button>
-    <button class="btn" id="tab-qr" type="button">QR codes</button>
-    <button class="btn" id="tab-add" type="button">Add member</button>
-  </nav>
-
-  <main>
-    <!-- SCAN -->
-    <div id="page-scan">
-      <h1 class="no-print">Scan to check in</h1>
-      <p class="copy no-print">Scanning a member’s QR code marks them present for today and ticks their cell in the sheet.</p>
-
-      <section class="panel">
-        <div class="scan-zone">
-          <video id="camera-video" autoplay muted playsinline aria-label="QR camera preview"></video>
-          <div id="scan-placeholder" style="font-size:40px;margin-bottom:8px">▣</div>
-          <strong id="scan-title">Starting camera…</strong>
-          <span id="scan-caption">Allow camera access when asked.</span>
-        </div>
-        <div class="actions">
-          <button id="camera-btn" class="btn btn-primary" type="button">Start camera</button>
-          <label class="btn" for="photo-input" style="cursor:pointer">📷 Take photo instead</label>
-          <input id="photo-input" type="file" accept="image/*" capture="environment" hidden>
-        </div>
-        <div id="banner" class="banner info" role="status" aria-live="polite" hidden></div>
-      </section>
-
-      <section class="panel">
-        <div class="list-head">
-          <h2>Checked in today</h2>
-          <p class="muted" id="today-count"></p>
-        </div>
-        <div id="today-list"></div>
-      </section>
-    </div>
-
-    <!-- MANUAL -->
-    <div id="page-manual" hidden>
-      <h1>Manual check-in</h1>
-      <p class="copy">No QR handy? Find the member by name and mark them present for today.</p>
-      <section class="panel">
-        <input id="search" type="search" placeholder="Search member name…" autocomplete="off" aria-label="Search member">
-        <div id="manual-list" style="margin-top:14px"></div>
-      </section>
-    </div>
-
-    <!-- ADD MEMBER -->
-    <div id="page-add" hidden>
-      <h1>Add member</h1>
-      <p class="copy">New members are added to the roster sheet, get their own QR code, and appear in their year’s attendance sheet.</p>
-      <section class="panel">
-        <form id="add-form" class="form" autocomplete="off">
-          <label for="add-name">Full name</label>
-          <input id="add-name" type="text" placeholder="Surname, First M." required>
-          <label for="add-section">Year level &amp; section</label>
-          <input id="add-section" type="text" maxlength="3" placeholder="3F" required style="text-transform:uppercase">
-          <label for="add-position">Position</label>
-          <input id="add-position" type="text" list="positions" value="MEMBER">
-          <datalist id="positions"><option value="MEMBER"><option value="ASSISTANT EVENT HEAD"><option value="EVENT HEAD"></datalist>
-          <label for="add-email">Email (optional)</label>
-          <input id="add-email" type="email">
-          <label for="add-fb">Facebook link (optional)</label>
-          <input id="add-fb" type="text">
-          <label class="check"><input id="add-mark" type="checkbox"> Also check in today</label>
-          <button id="add-btn" class="btn btn-primary" type="submit">Add member</button>
-        </form>
-        <p id="add-status" class="muted" role="status" aria-live="polite" style="margin-top:12px"></p>
-        <button id="add-qr-btn" class="btn" type="button" hidden style="margin-top:8px">Open their QR code</button>
-      </section>
-    </div>
-
-    <!-- QR CODES -->
-    <div id="page-qr" hidden>
-      <div class="no-print">
-        <h1>QR codes</h1>
-        <p class="copy">Every member has a unique, permanent code. Download a card, a ZIP of all of them, or print the page.</p>
-      </div>
-      <section class="panel">
-        <div class="toolbar no-print">
-          <select id="qr-year" aria-label="Year level"><option value="all">All years</option></select>
-          <input id="qr-search" type="search" placeholder="Search name…" autocomplete="off" aria-label="Search QR cards">
-          <button id="zip-btn" class="btn btn-primary" type="button">Download all (ZIP)</button>
-          <button id="print-btn" class="btn" type="button">Print</button>
-        </div>
-        <p id="zip-status" class="muted no-print" style="margin:-4px 0 14px" role="status" aria-live="polite"></p>
-        <div id="qr-grid" class="qr-grid"></div>
-      </section>
-    </div>
-  </main>
-
-  <footer class="footer no-print">Kaeloris Attendance · records are saved to your Google Sheet</footer>
-</div>
-
-<div id="result-modal" class="modal-backdrop" aria-hidden="true">
-  <div id="modal-card" class="modal ok" role="dialog" aria-modal="true" aria-labelledby="modal-name">
-    <div id="modal-icon" class="modal-icon">✔</div>
-    <h2 id="modal-name">Name</h2>
-    <p id="modal-status" class="m-status"></p>
-    <p id="modal-detail" class="m-detail"></p>
-    <button id="modal-close" class="btn btn-primary" type="button">Next scan</button>
+<main class="main">
+<!-- SCAN -->
+<section id="p-scan">
+  <div class="head no-print">
+    <div><h1>Scan</h1><p class="lead">Pick Time in or Time out, then scan. Scanning stays on between members.</p></div>
+    <div class="seg" id="seg" role="group" aria-label="Attendance type"><button data-m="in" aria-pressed="true">Time in</button><button data-m="out" aria-pressed="false">Time out</button></div>
   </div>
+  <div class="grid2">
+    <div class="card">
+      <div class="cam" id="cam">
+        <video id="vid" autoplay muted playsinline></video><div class="frame"></div>
+        <div class="ph"><div style="font-size:38px">▣</div><b id="cam-t">Starting camera…</b><div id="cam-c" style="font-size:12px;margin-top:4px">Allow camera access when asked.</div></div>
+        <div class="flash" id="flash" role="status" aria-live="polite"><b id="fl-t"></b><span id="fl-d"></span></div>
+      </div>
+      <div class="acts">
+        <button class="btn p" id="cam-btn" type="button">Start camera</button>
+        <label class="btn" for="photo" style="cursor:pointer">📷 Photo instead</label><input id="photo" type="file" accept="image/*" capture="environment" hidden>
+        <button class="btn" id="snd" type="button">🔔 Sound on</button>
+      </div>
+      <div class="banner" id="banner" hidden></div>
+    </div>
+    <div class="card">
+      <h2>Recent activity</h2>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px"><div class="stats" style="margin:0" id="mini"></div></div>
+</section>
+
+<!-- ATTENDANCE -->
+<section id="p-att" hidden>
+  <div class="head">
+    <div><h1>Today’s attendance</h1><p class="lead">Live from your sheet. Use the buttons to record someone without a QR code.</p></div>
+    <div class="acts no-print" style="margin:0"><button class="btn" id="refresh" type="button">↻ Refresh</button><button class="btn p" id="csv" type="button">⬇ Export CSV</button></div>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="bar" id="bar"></div>
+  <div class="card">
+    <div class="tools">
+      <input id="q" type="search" placeholder="Search name…" aria-label="Search member">
+      <select id="yr" aria-label="Year"><option value="all">All years</option></select>
+    </div>
+    <div class="chips" id="chips">
+      <button class="chip" data-f="all" aria-pressed="true">All</button><button class="chip" data-f="in" aria-pressed="false">Present</button><button class="chip" data-f="out" aria-pressed="false">Timed out</button><button class="chip" data-f="abs" aria-pressed="false">Absent</button>
+    </div>
+    <div class="log" id="list" style="max-height:none"></div>
+  </div>
+</section>
+
+<!-- MEMBERS -->
+<section id="p-mem" hidden>
+  <div class="head no-print">
+    <div><h1>Members &amp; QR codes</h1><p class="lead">Every member has a permanent code. Download a card, a ZIP, or print.</p></div>
+    <button class="btn p" id="add-open" type="button">＋ Add member</button>
+  </div>
+  <div class="card">
+    <div class="tools no-print">
+      <input id="mq" type="search" placeholder="Search name…" aria-label="Search QR cards">
+      <select id="myr" aria-label="Year"><option value="all">All years</option></select>
+      <button class="btn" id="zip" type="button">Download ZIP</button><button class="btn" id="print" type="button">Print</button>
+    </div>
+    <p class="no-print" id="zs" style="color:var(--mut);margin:0 0 10px" aria-live="polite"></p>
+    <div class="qgrid" id="qg"></div>
+  </div>
+</section>
+</main>
 </div>
 
-<canvas id="scan-canvas" hidden></canvas>
+<nav class="mnav no-print">
+  <button class="nav" data-tab="scan">▣ Scan</button><button class="nav" data-tab="att">☰ Attendance</button><button class="nav" data-tab="mem">👥 Members</button>
+</nav>
+
+<dialog id="dlg"><form class="f" id="af" autocomplete="off">
+  <h2 style="font-size:18px;margin:0">Add member</h2>
+  <label for="a-name">Full name</label><input id="a-name" type="text" placeholder="Surname, First M." required>
+  <label for="a-sec">Year level &amp; section</label><input id="a-sec" type="text" maxlength="3" placeholder="3F" required style="text-transform:uppercase">
+  <label for="a-pos">Position</label><input id="a-pos" type="text" list="pos" value="MEMBER"><datalist id="pos"><option value="MEMBER"><option value="ASSISTANT EVENT HEAD"><option value="EVENT HEAD"></datalist>
+  <label for="a-mail">Email (optional)</label><input id="a-mail" type="email">
+  <label for="a-fb">Facebook link (optional)</label><input id="a-fb" type="text">
+  <label class="chk" style="margin-top:14px"><input id="a-now" type="checkbox"> Also time in now</label>
+  <div class="msg" id="a-msg" role="status"></div>
+  <div class="row"><button class="btn" type="button" id="a-cancel">Cancel</button><button class="btn p" id="a-go" type="submit">Add member</button></div>
+</form></dialog>
+<canvas id="cv" hidden></canvas>
 
 <script>
-  const $ = id => document.getElementById(id);
+const $=id=>document.getElementById(id);
+const API_URL='https://script.google.com/macros/s/AKfycbyEXyi7S5YPNazosp4s-TbIdQf6GaxAzElBNETL6mH_CLUM3asZag1AeBIQnEQAMoA/exec';
+const IN_AS=!!(window.google&&google.script&&google.script.run);
+const CACHE='archangel-roster-v1';
+const LIB={jsqr:'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js',qr:'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js',zip:'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'};
+const libs={};
+const loadLib=s=>libs[s]||(libs[s]=new Promise((ok,no)=>{const e=document.createElement('script');e.src=s;e.onload=ok;e.onerror=()=>{delete libs[s];no(new Error('Could not load a library. Check your connection.'))};document.head.appendChild(e)}));
+const call=(fn,...a)=>IN_AS?new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a)):
+  fetch(API_URL,{method:'POST',body:JSON.stringify({action:({getBootstrap:'bootstrap',getTodayList:'today',addMember:'addMember'})[fn]||'mark',code:a[0],mode:a[1],member:a[0]})}).then(r=>r.json()).then(j=>{if(!j.ok)throw new Error(j.error||'Request failed');return j.data});
 
-  // Hosted copy (GitHub Pages etc.): your Apps Script web app URL (ends in /exec).
-  const API_URL = 'https://script.google.com/macros/s/AKfycbzXasBZHOuoJSqEkhWDfmgUfYM_jN0TPqhgJ2UokLHxWQhCVXGmEyLDp720GQANT28z/exec';
-  const IN_APPS_SCRIPT = !!(window.google && google.script && google.script.run);
-  const CACHE_KEY = 'kaeloris-roster-v1';
+let members=[],checkedIn=[],loaded=false,mode='in',filter='all',busy=false,stream=null,scanning=false,starting=false,autoCam=true,detector=null,lastCode='',lastSeen=0,sound=true,log=[];
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+const ord=y=>({1:'1st',2:'2nd',3:'3rd'})[y]||y+'th';
+const initials=n=>n.replace(/,/g,' ').split(/\s+/).filter(Boolean).slice(0,2).map(s=>s[0]).join('').toUpperCase();
+const extract=r=>{let s=String(r||'').trim();if(s[0]==='{'){try{const o=JSON.parse(s);s=String(o.code||o.person_code||o.id||'')}catch(e){return ''}}return s.trim().toUpperCase()};
 
-  const LIB = {
-    jsqr: 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js',
-    qr:   'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js',
-    zip:  'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'
-  };
+/* date */
+(()=>{const n=new Date(),tz='Asia/Manila';$('d-long').textContent=new Intl.DateTimeFormat('en-US',{timeZone:tz,weekday:'long',month:'long',day:'numeric',year:'numeric'}).format(n);
+const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:tz,year:'2-digit',month:'2-digit',day:'2-digit'}).formatToParts(n).map(x=>[x.type,x.value]));$('d-short').textContent='Sheet column '+p.month+'/'+p.day+'/'+p.year})();
 
-  /* ---------- Lazy library loading (keeps first paint fast) ---------- */
-  const libs = {};
-  function loadLib(src) {
-    return libs[src] || (libs[src] = new Promise((ok, fail) => {
-      const s = document.createElement('script');
-      s.src = src; s.onload = ok;
-      s.onerror = () => { delete libs[src]; fail(new Error('Could not load a library. Check your connection.')); };
-      document.head.appendChild(s);
-    }));
-  }
+/* tabs */
+function showTab(t){['scan','att','mem'].forEach(n=>{$('p-'+n).hidden=n!==t});
+ document.querySelectorAll('.nav').forEach(b=>b.dataset.tab===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ if(t==='scan'){if(autoCam)startCam()}else stopCam();
+ if(t==='att')renderAtt();if(t==='mem')renderQR();scrollTo(0,0)}
+document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 
-  /* ---------- Server calls ---------- */
-  const call = (fn, ...args) => {
-    if (IN_APPS_SCRIPT) {
-      return new Promise((ok, fail) => google.script.run.withSuccessHandler(ok).withFailureHandler(fail)[fn](...args));
-    }
-    return fetch(API_URL, {
-      method: 'POST',   // no Content-Type header on purpose: simple request, no CORS preflight
-      body: JSON.stringify({ action: ({ getBootstrap: 'bootstrap', getTodayList: 'today', addMember: 'addMember' })[fn] || 'mark', code: args[0], member: args[0] })
-    }).then(r => r.json()).then(j => { if (!j.ok) throw new Error(j.error || 'Request failed'); return j.data; });
-  };
+/* mode */
+$('seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;
+ [...$('seg').children].forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('seg').classList.toggle('out',mode==='out')};
+$('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'🔔 Sound on':'🔕 Sound off'};
 
-  /* ---------- State ---------- */
-  let members = [];
-  let checkedIn = [];
-  let todayLoaded = false;
-  let stream = null, scanning = false, busy = false, autoCamera = true;
-  let lastCode = '', lastSeen = 0;
-  let detector = null;
+/* feedback */
+let actx=null,flT=null;
+function beep(ok){if(!sound)return;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=ok?880:260;g.gain.value=.08;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+(ok?.12:.3))}catch(e){}}
+function flash(type,title,detail,ms){clearTimeout(flT);const f=$('flash');f.className='flash show '+type;$('fl-t').textContent=title;$('fl-d').textContent=detail||'';if(ms!==0)flT=setTimeout(()=>f.classList.remove('show'),ms||2200)}
+function banner(t){const b=$('banner');b.textContent=t;b.hidden=!t}
 
-  function el(tag, cls, text) {
-    const e = document.createElement(tag);
-    if (cls) e.className = cls;
-    if (text !== undefined) e.textContent = text;
-    return e;
-  }
-  function extractCode(raw) {
-    let s = String(raw || '').trim();
-    if (s.charAt(0) === '{') { try { const o = JSON.parse(s); s = String(o.code || o.person_code || o.id || ''); } catch (e) { return ''; } }
-    return s.trim().toUpperCase();
-  }
-  function banner(type, title, detail) {
-    const b = $('banner');
-    b.className = 'banner ' + type;
-    b.replaceChildren(el('strong', '', title));
-    if (detail) b.appendChild(el('span', '', detail));
-    b.hidden = false;
-  }
+/* state helpers */
+const byCode=()=>new Map(checkedIn.map(p=>[p.code,p]));
+const status=p=>!p?'abs':p.timeOut?'out':'in';
+function addLocal(m,tin,tout){const p=checkedIn.find(x=>x.code===m.code);if(p){if(tin)p.timeIn=tin;if(tout)p.timeOut=tout}else checkedIn.unshift({code:m.code,name:m.name,section:m.section,timeIn:tin||'',timeOut:tout||''})}
+function pushLog(name,section,label,cls,time){log.unshift({name,section,label,cls,time});log=log.slice(0,15);renderLog()}
 
-  /* ---------- Header date (instant, no server wait) ---------- */
-  (function showDate() {
-    const now = new Date();
-    $('today-long').textContent = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Manila', weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).format(now);
-    const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Manila', year: '2-digit', month: '2-digit', day: '2-digit' }).formatToParts(now).map(x => [x.type, x.value]));
-    $('today-short').textContent = 'Date column: ' + p.month + '/' + p.day + '/' + p.year;
-  })();
+/* check-in / out */
+async function submit(raw,md){
+ if(busy)return;busy=true;md=md||mode;
+ const code=extract(raw),k=members.find(m=>m.code&&m.code.toUpperCase()===code);
+ flash('info',k?k.name:'Checking…',k?'Recording '+(md==='out'?'time out':'time in')+'…':'Looking up code',0);
+ try{
+  const r=await call('markAttendance',raw,md);
+  if(!r||!r.member){flash('err','Not recorded',(r&&r.message)||'Unknown code.',3500);beep(false)}
+  else{
+   const d=r.member.section+(r.time?' · '+r.time:''),M=r.member;
+   if(r.status==='present'||r.status==='out'){addLocal(M,r.timeIn,r.timeOut);navigator.vibrate&&navigator.vibrate(60);beep(true);
+    const o=r.status==='out';flash(o?'out':'ok',M.name,(o?'Timed out · ':'Timed in · ')+d);pushLog(M.name,M.section,o?'Out':'In',o?'out':'in',r.time)}
+   else if(r.status==='already'||r.status==='alreadyout'){addLocal(M,r.timeIn,r.timeOut);beep(false);flash('warn',M.name,(r.status==='already'?'Already timed in · ':'Already timed out · ')+d,2800)}
+   else{beep(false);flash('warn',M.name,'No time-in yet. Switch to Time in first.',3200)}
+   renderAll()}
+ }catch(e){flash('err','Could not reach the sheet',(e&&e.message)||String(e),4000);beep(false)}
+ finally{busy=false}}
 
-  /* ---------- Tabs ---------- */
-  function showTab(name) {
-    for (const n of ['scan', 'manual', 'qr', 'add']) {
-      $('page-' + n).hidden = n !== name;
-      if (n === name) $('tab-' + n).setAttribute('aria-current', 'page');
-      else $('tab-' + n).removeAttribute('aria-current');
-    }
-    if (name !== 'scan') stopCamera(); else if (autoCamera) startCamera();
-    if (name === 'manual') renderManual();
-    if (name === 'qr') renderQR();
-  }
-  ['scan', 'manual', 'qr', 'add'].forEach(n => $('tab-' + n).addEventListener('click', () => showTab(n)));
+/* renders */
+function counts(){const t=members.length,i=checkedIn.length,o=checkedIn.filter(p=>p.timeOut).length;return{t,i,o,here:i-o,a:Math.max(0,t-i)}}
+function statCards(box,withBar){const c=counts();box.replaceChildren();
+ [['Members',c.t,''],['Present',c.i,'in'],['Timed out',c.o,'out'],['Absent',c.a,'abs']].forEach(([l,v,cl])=>{const d=el('div','stat '+(withBar?'card ':'')+cl);d.append(el('small','',l),el('b','',loaded||l==='Members'?v:'—'));box.appendChild(d)})}
+function renderStats(){statCards($('stats'),true);statCards($('mini'),false);const c=counts(),t=c.t||1;
+ $('bar').replaceChildren();[[c.here,'var(--in)'],[c.o,'var(--out)']].forEach(([n,col])=>{const i=el('i');i.style.cssText='width:'+(n/t*100)+'%;background:'+col;$('bar').appendChild(i)})}
+function renderLog(){const L=$('log');L.replaceChildren();
+ if(!log.length){L.appendChild(el('p','empty','No scans yet this session.'));return}
+ log.forEach(x=>{const r=el('div','item');const n=el('div','n');n.append(el('strong','',x.name),el('small','',x.section+' · '+(x.time||'')));r.append(el('div','av',initials(x.name)),n,el('span','badge '+x.cls,x.label));L.appendChild(r)})}
+function renderAtt(){
+ if($('p-att').hidden)return;
+ const q=$('q').value.trim().toLowerCase(),y=$('yr').value,map=byCode(),L=$('list');L.replaceChildren();
+ if(!members.length){L.appendChild(el('p','empty','Loading roster…'));return}
+ const rows=members.filter(m=>(!q||m.name.toLowerCase().includes(q))&&(y==='all'||String(m.year)===y)).map(m=>({m,p:map.get(m.code)})).filter(x=>filter==='all'||status(x.p)===filter)
+  .sort((a,b)=>a.m.year-b.m.year||a.m.name.localeCompare(b.m.name));
+ if(!rows.length){L.appendChild(el('p','empty','No members match.'));return}
+ rows.slice(0,120).forEach(({m,p})=>{const s=status(p),r=el('div','item'),n=el('div','n');
+  n.append(el('strong','',m.name),el('small','',m.section+(m.position?' · '+m.position:'')+(p?' · In '+(p.timeIn||'—')+(p.timeOut?' · Out '+p.timeOut:''):'')));
+  const bd=el('span','badge '+s,{in:'Present',out:'Timed out',abs:'Absent'}[s]);
+  const b=el('button','btn sm '+(s==='out'?'':'p'),s==='abs'?'Time in':s==='in'?'Time out':'Done');b.type='button';b.disabled=s==='out';
+  b.onclick=()=>submit(m.code,s==='abs'?'in':'out');
+  r.append(el('div','av',initials(m.name)),n,bd,b);L.appendChild(r)})}
+function renderAll(){renderStats();renderAtt()}
 
-  /* ---------- Result modal ---------- */
-  let modalOpen = false, modalTimer = null;
+/* detection */
+(async()=>{try{if('BarcodeDetector'in window){const f=await BarcodeDetector.getSupportedFormats();if(f.includes('qr_code')){detector=new BarcodeDetector({formats:['qr_code']});return}}}catch(e){}await loadLib(LIB.jsqr).catch(()=>{})})();
+const ctx=$('cv').getContext('2d',{willReadFrequently:true});
+function jsq(src,w,h,max,inv){if(!window.jsQR)return '';const s=Math.min(1,max/Math.max(w,h)),c=$('cv');c.width=Math.max(1,Math.round(w*s));c.height=Math.max(1,Math.round(h*s));ctx.drawImage(src,0,0,c.width,c.height);const d=ctx.getImageData(0,0,c.width,c.height),r=window.jsQR(d.data,d.width,d.height,{inversionAttempts:inv});return r&&r.data?r.data:''}
+async function decVideo(v){if(detector){const r=await detector.detect(v);return r.length?r[0].rawValue:''}return jsq(v,v.videoWidth,v.videoHeight,640,'dontInvert')}
+async function decPhoto(i){if(detector){try{const r=await detector.detect(i);if(r.length)return r[0].rawValue}catch(e){}}await loadLib(LIB.jsqr);for(const m of [1000,700,1600,450]){const r=jsq(i,i.width,i.height,m,'attemptBoth');if(r)return r}return ''}
 
-  function showModal(type, title, status, detail, autoMs) {
-    clearTimeout(modalTimer);
-    $('modal-card').className = 'modal ' + type;
-    $('modal-icon').textContent = ({ ok: '✔', warn: '!', err: '✕', info: '…' })[type];
-    $('modal-name').textContent = title;
-    $('modal-status').textContent = status;
-    $('modal-detail').textContent = detail || '';
-    $('result-modal').classList.add('open');
-    $('result-modal').setAttribute('aria-hidden', 'false');
-    modalOpen = true;
-    $('modal-close').focus();
-    const ms = autoMs !== undefined ? autoMs : ({ ok: 1800, warn: 3000, err: 4000, info: 0 })[type];
-    if (ms) modalTimer = setTimeout(closeModal, ms);
-  }
-  function closeModal() {
-    clearTimeout(modalTimer);
-    $('result-modal').classList.remove('open');
-    $('result-modal').setAttribute('aria-hidden', 'true');
-    modalOpen = false;
-    lastSeen = Date.now();   // a code still in view won't re-trigger immediately
-  }
-  $('modal-close').addEventListener('click', closeModal);
-  $('result-modal').addEventListener('click', e => { if (e.target === $('result-modal')) closeModal(); });
-  document.addEventListener('keydown', e => { if (modalOpen && (e.key === 'Escape' || e.key === 'Enter')) closeModal(); });
+/* camera */
+function stopCam(){scanning=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}const v=$('vid');v.pause();v.srcObject=null;$('cam').classList.remove('on');$('cam-t').textContent='Camera is off';$('cam-c').textContent='Tap Start camera to scan.';$('cam-btn').textContent='Start camera'}
+function onScan(raw){const n=Date.now();if(raw===lastCode&&n-lastSeen<3500){lastSeen=n;return}lastCode=raw;lastSeen=n;submit(raw)}
+async function loop(){if(!scanning)return;const v=$('vid');if(!busy&&v.readyState>=2&&v.videoWidth){try{const r=await decVideo(v);if(r)onScan(r)}catch(e){}}if(!scanning)return;v.requestVideoFrameCallback?v.requestVideoFrameCallback(loop):requestAnimationFrame(loop)}
+async function startCam(){if(scanning||starting)return;
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){autoCam=false;banner('Camera unavailable. Use “Photo instead” or the Attendance tab.');return}
+ starting=true;$('cam-btn').disabled=true;
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+  const v=$('vid');v.srcObject=stream;$('cam').classList.add('on');$('cam-btn').textContent='Stop camera';banner('');scanning=true;loop();v.play().catch(()=>{});
+  const t=stream.getVideoTracks()[0];t&&t.applyConstraints&&t.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{})}
+ catch(e){stopCam();autoCam=false;const inApp=/FBAN|FBAV|FB_IAB|Messenger|Instagram|Line\/|MicroMessenger/i.test(navigator.userAgent);
+  banner('Could not open the camera ('+((e&&e.name)||'error')+'). '+(inApp?'Open this link in Chrome or Safari. ':'')+(IN_AS?'Google’s Apps Script frame blocks the live camera; use the hosted page or “Photo instead”.':'Allow camera access for this site, then tap Start camera.'))}
+ finally{starting=false;$('cam-btn').disabled=false}}
+$('cam-btn').onclick=()=>{if(scanning){autoCam=false;stopCam()}else{autoCam=true;startCam()}};
+$('photo').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;flash('info','Reading photo…','Looking for a QR code',0);
+ const i=new Image();i.onload=async()=>{let r='';try{r=await decPhoto(i)}catch(x){}URL.revokeObjectURL(i.src);if(r)submit(r);else{beep(false);flash('err','No QR code found','Center the code, hold steady, keep it in focus.',3500)}};i.src=URL.createObjectURL(f)};
+addEventListener('pagehide',stopCam);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCam();else{if(autoCam&&!$('p-scan').hidden)startCam();refreshToday()}});
 
-  /* ---------- Check-in ---------- */
-  function addLocal(m, time) {
-    if (!checkedIn.some(p => p.code === m.code)) checkedIn.unshift({ code: m.code, name: m.name, section: m.section, time: time });
-  }
+/* attendance controls */
+$('q').oninput=renderAtt;$('yr').onchange=renderAtt;
+$('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;filter=b.dataset.f;[...$('chips').children].forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderAtt()};
+$('refresh').onclick=async()=>{$('refresh').disabled=true;await refreshToday(true);$('refresh').disabled=false};
+$('csv').onclick=()=>{const map=byCode(),q=s=>'"'+String(s||'').replace(/"/g,'""')+'"';
+ const rows=[['Name','Section','Status','Time in','Time out']].concat(members.slice().sort((a,b)=>a.year-b.year||a.name.localeCompare(b.name)).map(m=>{const p=map.get(m.code);return[m.name,m.section,{in:'Present',out:'Timed out',abs:'Absent'}[status(p)],p?p.timeIn:'',p?p.timeOut:'']}));
+ save(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}),'attendance-'+new Date().toISOString().slice(0,10)+'.csv')};
 
-  async function submit(raw) {
-    if (busy) return;
-    busy = true;
-    const code = extractCode(raw);
-    const known = members.find(m => m.code && m.code.toUpperCase() === code);
+/* QR */
+function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
+async function renderQR(){if($('p-mem').hidden)return;const g=$('qg');
+ try{await loadLib(LIB.qr)}catch(e){g.replaceChildren(el('p','empty',e.message));return}
+ const y=$('myr').value,q=$('mq').value.trim().toLowerCase();g.replaceChildren();const fr=document.createDocumentFragment();
+ members.filter(m=>m.code&&(y==='all'||String(m.year)===y)&&(!q||m.name.toLowerCase().includes(q))).sort((a,b)=>a.year-b.year||a.name.localeCompare(b.name)).forEach(m=>{
+  const c=el('div','qc'),h=el('div','qh');new QRCode(h,{text:m.code,width:160,height:160,colorDark:'#000',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.M});
+  const b=el('button','btn sm','Download PNG');b.type='button';b.onclick=()=>{const s=h.querySelector('canvas');s&&card(m,s).toBlob(x=>save(x,cname(m)),'image/png')};
+  c.append(h,el('strong','',m.name),el('small','',m.section+' · '+m.code),b);fr.appendChild(c)});
+ if(!fr.children.length)fr.appendChild(el('p','empty',members.length?'No members to show.':'Loading roster…'));g.appendChild(fr)}
+function card(m,src){const c=document.createElement('canvas');c.width=420;c.height=520;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,420,520);x.imageSmoothingEnabled=false;x.drawImage(src,40,30,340,340);
+ x.fillStyle='#0b1a3f';x.textAlign='center';let s=24;x.font='700 '+s+'px sans-serif';while(x.measureText(m.name).width>380&&s>12){s--;x.font='700 '+s+'px sans-serif'}
+ x.fillText(m.name,210,415);x.fillStyle='#6b7c88';x.font='16px sans-serif';x.fillText(m.section+'  ·  '+m.code,210,450);x.fillText('Archangel · A.A. 2026',210,485);return c}
+const cname=m=>(m.section+'-'+m.name+'-'+m.code).replace(/[^\w\-]+/g,'_')+'.png';
+$('zip').onclick=async()=>{const y=$('myr').value,L=members.filter(m=>m.code&&(y==='all'||String(m.year)===y)).sort((a,b)=>a.year-b.year||a.name.localeCompare(b.name)),s=$('zs');if(!L.length)return;$('zip').disabled=true;
+ try{s.textContent='Loading…';await Promise.all([loadLib(LIB.qr),loadLib(LIB.zip)]);const z=new JSZip(),t=document.createElement('div');
+  for(let i=0;i<L.length;i++){s.textContent='Building '+(i+1)+' of '+L.length+'…';t.replaceChildren();new QRCode(t,{text:L[i].code,width:170,height:170,colorDark:'#000',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.M});
+   const b=await new Promise(r=>card(L[i],t.querySelector('canvas')).toBlob(r,'image/png'));z.folder(ord(L[i].year)+' year').file(cname(L[i]),b);if(i%5===4)await new Promise(r=>setTimeout(r))}
+  s.textContent='Zipping…';save(await z.generateAsync({type:'blob'}),'Archangel-QR-codes'+(y==='all'?'':'-'+ord(Number(y))+'-year')+'.zip');s.textContent='Downloaded '+L.length+' QR cards.'}
+ catch(e){s.textContent='Could not build the ZIP: '+((e&&e.message)||e)}finally{$('zip').disabled=false}};
+$('myr').onchange=renderQR;$('mq').oninput=renderQR;$('print').onclick=()=>print();
 
-    if (known) showModal('info', known.name, 'Recording…', known.section);   // optimistic: name shows right away
-    else showModal('info', 'Checking…', 'Looking up this code', '');
+/* add member */
+const dlg=$('dlg');let addBusy=false;
+const amsg=(t,e)=>{const m=$('a-msg');m.textContent=t;m.style.color=e?'var(--err)':'var(--brand)'};
+$('add-open').onclick=()=>{amsg('');dlg.showModal();$('a-name').focus()};
+$('a-cancel').onclick=()=>dlg.close();
+$('af').onsubmit=async ev=>{ev.preventDefault();if(addBusy)return;
+ const f={name:$('a-name').value.trim().replace(/\s+/g,' '),section:$('a-sec').value.trim().toUpperCase(),position:$('a-pos').value.trim(),email:$('a-mail').value.trim(),fb:$('a-fb').value.trim(),markNow:$('a-now').checked};
+ if(!f.name)return amsg('Enter the member’s name.',1);if(!/^[1-9][A-Z]{1,2}$/.test(f.section))return amsg('Year level should look like 3F.',1);
+ if(members.some(m=>m.name.trim().toLowerCase()===f.name.toLowerCase()))return amsg('That name is already in the roster.',1);
+ addBusy=true;$('a-go').disabled=true;$('a-go').textContent='Adding…';amsg('Adding to the sheet…');
+ try{const r=await call('addMember',f);members.push(r.member);writeCache({members});applyData({members},true);
+  if(r.mark&&r.mark.member){addLocal(r.mark.member,r.mark.timeIn,r.mark.timeOut);pushLog(r.member.name,r.member.section,'In','in',r.mark.time)}
+  $('af').reset();$('a-pos').value='MEMBER';dlg.close();renderAll();$('mq').value=r.member.name;renderQR();flash('ok',r.member.name,'Added · QR code is ready')}
+ catch(e){amsg((e&&e.message?e.message:String(e)).replace(/^Error:\s*/,''),1)}
+ finally{addBusy=false;$('a-go').disabled=false;$('a-go').textContent='Add member'}};
 
-    try {
-      const r = await call('markAttendance', raw);
-      if (!r || !r.member) {
-        showModal('err', 'Not recorded', 'Check-in failed', (r && r.message) || 'Unknown code.');
-      } else {
-        const detail = r.member.section + (r.time ? ' · ' + r.time : '');
-        addLocal(r.member, r.time);
-        if (r.status === 'present') {
-          if (navigator.vibrate) navigator.vibrate(60);
-          renderToday(); renderManual();
-          showModal('ok', r.member.name, 'Marked present', detail);
-        } else {
-          showModal('warn', r.member.name, 'Already checked in today', detail);
-        }
-      }
-    } catch (e) {
-      showModal('err', 'Could not reach the sheet', 'Not recorded', (e && e.message) || String(e));
-    } finally { busy = false; }
-  }
+/* data */
+const readCache=()=>{try{return JSON.parse(localStorage.getItem(CACHE)||'null')}catch(e){return null}};
+const writeCache=d=>{try{localStorage.setItem(CACHE,JSON.stringify({members:d.members}))}catch(e){}};
+function applyData(d,fromCache){members=d.members||[];if(!fromCache){checkedIn=d.checkedIn||[];loaded=true}
+ const years=Array.from(new Set(members.map(m=>m.year))).sort();
+ [$('yr'),$('myr')].forEach(s=>{const k=s.value;s.replaceChildren(new Option('All years','all'));years.forEach(y=>s.appendChild(new Option(ord(y)+' year',String(y))));if([...s.options].some(o=>o.value===k))s.value=k});
+ renderAll();renderLog();if(!$('p-mem').hidden)renderQR()}
+async function refreshToday(force){if(!force&&(busy||document.hidden))return;try{const l=await call('getTodayList');if(busy)return;checkedIn=l;loaded=true;renderAll()}catch(e){}}
+async function init(){renderAll();renderLog();const c=readCache();if(c&&c.members)applyData(c,true);
+ try{const d=await call('getBootstrap');applyData(d,false);writeCache(d);setTimeout(()=>loadLib(LIB.qr).catch(()=>{}),1500)}
+ catch(e){if(!members.length||!loaded)banner('Could not load the roster: '+((e&&e.message)||e)+' You can still scan; check-ins are sent to the sheet.')}}
+setInterval(()=>{if(!document.hidden&&(!$('p-scan').hidden||!$('p-att').hidden))refreshToday()},45000);
 
-  /* ---------- Today's list ---------- */
-  function renderToday() {
-    $('today-count').textContent = todayLoaded ? checkedIn.length + ' of ' + members.length + ' present' : '';
-    const list = $('today-list');
-    list.replaceChildren();
-    if (!todayLoaded) { list.appendChild(el('p', 'muted', 'Loading…')); return; }
-    if (!checkedIn.length) { list.appendChild(el('p', 'muted', 'No one has checked in yet today.')); return; }
-    checkedIn.forEach(p => {
-      const row = el('div', 'row');
-      const d = el('div');
-      d.append(el('strong', '', p.name), el('small', '', p.section));
-      row.append(d, el('small', '', p.time || ''));
-      list.appendChild(row);
-    });
-  }
-
-  /* ---------- QR detection: native BarcodeDetector if present, jsQR otherwise ---------- */
-  const detectorReady = (async () => {
-    try {
-      if ('BarcodeDetector' in window) {
-        const f = await BarcodeDetector.getSupportedFormats();
-        if (f.includes('qr_code')) { detector = new BarcodeDetector({ formats: ['qr_code'] }); return; }
-      }
-    } catch (e) {}
-    await loadLib(LIB.jsqr).catch(() => {});
-  })();
-
-  const scanCtx = $('scan-canvas').getContext('2d', { willReadFrequently: true });
-
-  function jsqrFrom(source, sw, sh, max, inversion) {
-    if (!window.jsQR) return '';
-    const scale = Math.min(1, max / Math.max(sw, sh));
-    const c = $('scan-canvas');
-    c.width = Math.max(1, Math.round(sw * scale)); c.height = Math.max(1, Math.round(sh * scale));
-    scanCtx.drawImage(source, 0, 0, c.width, c.height);
-    const d = scanCtx.getImageData(0, 0, c.width, c.height);
-    const r = window.jsQR(d.data, d.width, d.height, { inversionAttempts: inversion });
-    return r && r.data ? r.data : '';
-  }
-
-  async function decodeVideo(v) {
-    if (detector) { const r = await detector.detect(v); return r.length ? r[0].rawValue : ''; }
-    return jsqrFrom(v, v.videoWidth, v.videoHeight, 640, 'dontInvert');   // fast path: printed dark-on-light codes
-  }
-
-  async function decodePhoto(img) {
-    if (detector) { try { const r = await detector.detect(img); if (r.length) return r[0].rawValue; } catch (e) {} }
-    await loadLib(LIB.jsqr);
-    for (const max of [1000, 700, 1600, 450]) {
-      const raw = jsqrFrom(img, img.width, img.height, max, 'attemptBoth');
-      if (raw) return raw;
-    }
-    return '';
-  }
-
-  /* ---------- Camera ---------- */
-  function stopCamera() {
-    scanning = false;
-    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
-    const v = $('camera-video');
-    v.pause(); v.srcObject = null; v.style.display = 'none';
-    $('scan-placeholder').style.display = 'block';
-    $('scan-title').textContent = 'Camera is off';
-    $('scan-caption').textContent = 'Tap Start camera to scan.';
-    $('camera-btn').textContent = 'Start camera';
-  }
-
-  function onScanned(raw) {
-    const now = Date.now();
-    if (raw === lastCode && now - lastSeen < 4000) { lastSeen = now; return; }   // same code still in view
-    lastCode = raw; lastSeen = now;
-    submit(raw);
-  }
-
-  async function scanLoop() {
-    if (!scanning) return;
-    const v = $('camera-video');
-    if (!busy && !modalOpen && v.readyState >= 2 && v.videoWidth) {
-      try { const raw = await decodeVideo(v); if (raw) onScanned(raw); } catch (e) {}
-    }
-    if (!scanning) return;
-    if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(scanLoop);   // decode only when a new frame arrives
-    else requestAnimationFrame(scanLoop);
-  }
-
-  async function startCamera() {
-    if (scanning || starting) return;
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      autoCamera = false;
-      banner('err', 'Camera unavailable', 'Use “Take photo instead” or the Manual check-in tab.');
-      return;
-    }
-    starting = true;
-    $('camera-btn').disabled = true;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: false
-      });
-      const v = $('camera-video');
-      v.srcObject = stream;
-      v.style.display = 'block';
-      $('scan-placeholder').style.display = 'none';
-      $('scan-title').textContent = 'Looking for a QR code…';
-      $('scan-caption').textContent = 'Hold the code in front of the camera.';
-      $('camera-btn').textContent = 'Stop camera';
-      $('banner').hidden = true;
-      scanning = true;
-      scanLoop();
-      v.play().catch(() => {});
-      const track = stream.getVideoTracks()[0];
-      if (track && track.applyConstraints) track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
-    } catch (e) {
-      stopCamera();
-      autoCamera = false;
-      const inApp = /FBAN|FBAV|FB_IAB|Messenger|Instagram|Line\/|MicroMessenger/i.test(navigator.userAgent);
-      banner('err', 'Could not open the camera (' + ((e && e.name) || 'error') + ')',
-        (inApp ? 'You are in an in-app browser. Open the link in Chrome or Safari. ' : '') +
-        (IN_APPS_SCRIPT
-          ? 'Google’s Apps Script frame blocks the live camera. Use the hosted scanner page, or “Take photo instead”.'
-          : 'Allow camera access for this site in your browser settings, then tap Start camera.'));
-    } finally { starting = false; $('camera-btn').disabled = false; }
-  }
-  let starting = false;
-
-  $('camera-btn').addEventListener('click', () => {
-    if (scanning) { autoCamera = false; stopCamera(); }
-    else { autoCamera = true; startCamera(); }
-  });
-
-  $('photo-input').addEventListener('change', e => {
-    const file = e.target.files && e.target.files[0];
-    e.target.value = '';
-    if (!file) return;
-    showModal('info', 'Reading photo…', 'Looking for a QR code', '');
-    const img = new Image();
-    img.onload = async () => {
-      let raw = '';
-      try { raw = await decodePhoto(img); } catch (err) {}
-      URL.revokeObjectURL(img.src);
-      if (raw) { closeModal(); submit(raw); }
-      else showModal('err', 'No QR code found', 'Try again', 'Center the code, hold steady, and make sure it is in focus.');
-    };
-    img.src = URL.createObjectURL(file);
-  });
-
-  window.addEventListener('pagehide', stopCamera);
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stopCamera();
-    else if (autoCamera && !$('page-scan').hidden) startCamera();
-  });
-
-  /* ---------- Manual ---------- */
-  function renderManual() {
-    if ($('page-manual').hidden) return;
-    const q = $('search').value.trim().toLowerCase();
-    const list = $('manual-list');
-    list.replaceChildren();
-    const found = members.filter(m => !q || m.name.toLowerCase().includes(q)).slice(0, 30);
-    if (!found.length) { list.appendChild(el('p', 'muted', members.length ? 'No matching member.' : 'Loading roster…')); return; }
-    const present = new Set(checkedIn.map(p => p.code));
-    found.forEach(m => {
-      const row = el('div', 'row');
-      const d = el('div');
-      d.append(el('strong', '', m.name), el('small', '', m.section + (m.position ? ' · ' + m.position : '')));
-      const b = el('button', 'btn btn-primary', present.has(m.code) ? '✔ Present' : 'Mark present');
-      b.type = 'button';
-      b.disabled = present.has(m.code);
-      b.addEventListener('click', () => submit(m.code));
-      row.append(d, b);
-      list.appendChild(row);
-    });
-  }
-  $('search').addEventListener('input', renderManual);
-
-  /* ---------- QR codes ---------- */
-  function ordinal(y) { return ({ 1: '1st', 2: '2nd', 3: '3rd' })[y] || y + 'th'; }
-
-  async function renderQR() {
-    if ($('page-qr').hidden) return;
-    const grid = $('qr-grid');
-    try { await loadLib(LIB.qr); } catch (e) { grid.replaceChildren(el('p', 'muted', e.message)); return; }
-    const year = $('qr-year').value;
-    const q = $('qr-search').value.trim().toLowerCase();
-    grid.replaceChildren();
-    const frag = document.createDocumentFragment();
-    members
-      .filter(m => m.code && (year === 'all' || String(m.year) === year) && (!q || m.name.toLowerCase().includes(q)))
-      .sort((a, b) => a.year - b.year || a.name.localeCompare(b.name))
-      .forEach(m => {
-        const card = el('div', 'qr-card');
-        const holder = el('div', 'qr-holder');
-        new QRCode(holder, { text: m.code, width: 170, height: 170, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
-        const btn = el('button', 'btn', 'Download PNG');
-        btn.type = 'button';
-        btn.addEventListener('click', () => downloadCard(m, holder));
-        card.append(holder, el('strong', '', m.name), el('small', '', m.section + ' · ' + m.code), btn);
-        frag.appendChild(card);
-      });
-    if (!frag.children.length) frag.appendChild(el('p', 'muted', members.length ? 'No members to show.' : 'Loading roster…'));
-    grid.appendChild(frag);
-  }
-
-  function cardCanvas(m, src) {
-    const c = document.createElement('canvas');
-    c.width = 420; c.height = 520;
-    const ctx = c.getContext('2d');
-    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(src, 40, 30, 340, 340);
-    ctx.fillStyle = '#182b34'; ctx.textAlign = 'center';
-    let size = 24; ctx.font = '700 ' + size + 'px sans-serif';
-    while (ctx.measureText(m.name).width > 380 && size > 12) { size--; ctx.font = '700 ' + size + 'px sans-serif'; }
-    ctx.fillText(m.name, 210, 415);
-    ctx.fillStyle = '#73828a'; ctx.font = '16px sans-serif';
-    ctx.fillText(m.section + '  ·  ' + m.code, 210, 450);
-    ctx.fillText('Kaeloris Cheer Committee', 210, 485);
-    return c;
-  }
-
-  function cardName(m) { return (m.section + '-' + m.name + '-' + m.code).replace(/[^\w\-]+/g, '_') + '.png'; }
-
-  function saveBlob(blob, filename) {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = filename;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-  }
-
-  function downloadCard(m, holder) {
-    const src = holder.querySelector('canvas');
-    if (!src) return;
-    cardCanvas(m, src).toBlob(b => saveBlob(b, cardName(m)), 'image/png');
-  }
-
-  /* One PNG per member, zipped, one folder per year. Respects the year filter. */
-  async function downloadAll() {
-    const year = $('qr-year').value;
-    const list = members
-      .filter(m => m.code && (year === 'all' || String(m.year) === year))
-      .sort((a, b) => a.year - b.year || a.name.localeCompare(b.name));
-    const status = $('zip-status');
-    if (!list.length) return;
-    const btn = $('zip-btn');
-    btn.disabled = true;
-    try {
-      status.textContent = 'Loading…';
-      await Promise.all([loadLib(LIB.qr), loadLib(LIB.zip)]);
-      const zip = new JSZip();
-      const tmp = document.createElement('div');
-      for (let i = 0; i < list.length; i++) {
-        const m = list[i];
-        status.textContent = 'Building ' + (i + 1) + ' of ' + list.length + '…';
-        tmp.replaceChildren();
-        new QRCode(tmp, { text: m.code, width: 170, height: 170, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
-        const blob = await new Promise(res => cardCanvas(m, tmp.querySelector('canvas')).toBlob(res, 'image/png'));
-        zip.folder(ordinal(m.year) + ' year').file(cardName(m), blob);
-        if (i % 5 === 4) await new Promise(r => setTimeout(r));
-      }
-      status.textContent = 'Zipping…';
-      const out = await zip.generateAsync({ type: 'blob' });
-      saveBlob(out, 'Kaeloris-QR-codes' + (year === 'all' ? '' : '-' + ordinal(Number(year)) + '-year') + '.zip');
-      status.textContent = 'Downloaded ' + list.length + ' QR cards in one ZIP.';
-    } catch (e) {
-      status.textContent = 'Could not build the ZIP: ' + ((e && e.message) || e);
-    } finally { btn.disabled = false; }
-  }
-
-  $('qr-year').addEventListener('change', renderQR);
-  $('qr-search').addEventListener('input', renderQR);
-  $('print-btn').addEventListener('click', () => window.print());
-  $('zip-btn').addEventListener('click', downloadAll);
-
-  /* ---------- Add member ---------- */
-  let addBusy = false, lastAdded = null;
-  function addStatus(msg, isErr) {
-    const st = $('add-status');
-    st.textContent = msg;
-    st.style.color = isErr ? 'var(--danger)' : 'var(--teal-d)';
-  }
-
-  $('add-form').addEventListener('submit', async ev => {
-    ev.preventDefault();
-    if (addBusy) return;
-    const f = {
-      name: $('add-name').value.trim().replace(/\s+/g, ' '),
-      section: $('add-section').value.trim().toUpperCase(),
-      position: $('add-position').value.trim(),
-      email: $('add-email').value.trim(),
-      fb: $('add-fb').value.trim(),
-      markNow: $('add-mark').checked
-    };
-    if (!f.name) return addStatus('Enter the member’s name.', true);
-    if (!/^[1-9][A-Z]{1,2}$/.test(f.section)) return addStatus('Year level should look like 3F.', true);
-    if (members.some(m => m.name.trim().toLowerCase() === f.name.toLowerCase())) return addStatus('That name is already in the roster.', true);
-
-    addBusy = true;
-    const btn = $('add-btn');
-    btn.disabled = true; btn.textContent = 'Adding…';
-    addStatus('Adding to the sheet…');
-    $('add-qr-btn').hidden = true;
-    try {
-      const r = await call('addMember', f);
-      members.push(r.member);
-      writeCache({ members });
-      applyData({ members }, true);
-      lastAdded = r.member;
-      if (r.mark && r.mark.member) {
-        addLocal(r.mark.member, r.mark.time);
-        renderToday(); renderManual();
-        showModal('ok', r.member.name, 'Added and marked present', r.member.section + (r.mark.time ? ' · ' + r.mark.time : ''), 2500);
-      } else {
-        showModal('ok', r.member.name, 'Added to the roster', r.member.section + ' · QR code is ready', 2500);
-      }
-      addStatus(r.member.name + ' was added to ' + r.member.section + '.');
-      $('add-qr-btn').hidden = false;
-      $('add-form').reset();
-      $('add-position').value = 'MEMBER';
-    } catch (e) {
-      addStatus((e && e.message ? e.message : String(e)).replace(/^Error:\s*/, ''), true);
-    } finally { addBusy = false; btn.disabled = false; btn.textContent = 'Add member'; }
-  });
-
-  $('add-qr-btn').addEventListener('click', () => {
-    if (!lastAdded) return;
-    $('qr-year').value = 'all';
-    $('qr-search').value = lastAdded.name;
-    showTab('qr');
-  });
-
-  /* ---------- Roster: show cached copy instantly, refresh in the background ---------- */
-  function readCache() { try { return JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) { return null; } }
-  function writeCache(data) { try { localStorage.setItem(CACHE_KEY, JSON.stringify({ members: data.members })); } catch (e) {} }
-
-  function applyData(data, fromCache) {
-    members = data.members || [];
-    if (!fromCache) { checkedIn = data.checkedIn || []; todayLoaded = true; }
-    const sel = $('qr-year');
-    const keep = sel.value;
-    sel.replaceChildren(new Option('All years', 'all'));
-    Array.from(new Set(members.map(m => m.year))).sort().forEach(y => sel.appendChild(new Option(ordinal(y) + ' year', String(y))));
-    if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
-    renderToday(); renderManual();
-    if (!$('page-qr').hidden) renderQR();
-  }
-
-  async function init() {
-    renderToday();
-    const cached = readCache();
-    if (cached && cached.members) applyData(cached, true);
-    try {
-      const data = await call('getBootstrap');
-      applyData(data, false);
-      writeCache(data);
-      setTimeout(() => loadLib(LIB.qr).catch(() => {}), 1500);   // warm up the QR tab
-    } catch (e) {
-      const msg = (e && e.message) || String(e);
-      if (!members.length || !todayLoaded) banner('err', 'Could not load the roster', msg + ' You can still scan; check-ins are sent to the sheet.');
-    }
-  }
-
-  /* ---------- Keep "Checked in today" in sync with the sheet ---------- */
-  async function refreshToday() {
-    if (busy || modalOpen) return;
-    try {
-      const list = await call('getTodayList');
-      if (busy || modalOpen) return;
-      checkedIn = list; todayLoaded = true;
-      renderToday(); renderManual();
-    } catch (e) {}
-  }
-  setInterval(() => { if (!document.hidden && !$('page-scan').hidden) refreshToday(); }, 45000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshToday(); });
-
-  /* ---------- Go: camera and roster start in parallel ---------- */
-  startCamera();
-  init();
+showTab('scan');init();
 </script>
 </body>
 </html>
